@@ -28,6 +28,12 @@ export async function POST(request: NextRequest) {
     (!!process.env.CRON_SECRET && authHeader === `Bearer ${process.env.CRON_SECRET}`);
   if (!ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // Kill switch: see review-verified-proposal. Skip the sweep entirely so no QStash
+  // messages are enqueued while forum verification notes are off.
+  if (process.env.VERIFICATION_NOTE_POSTING !== "on") {
+    return NextResponse.json({ status: "disabled" });
+  }
+
   const candidates = await getProposalsAwaitingReview(25);
   if (candidates.length === 0) return NextResponse.json({ status: "idle", candidates: 0 });
 

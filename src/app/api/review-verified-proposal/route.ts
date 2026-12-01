@@ -45,6 +45,13 @@ export async function POST(request: NextRequest) {
     (!!process.env.CRON_SECRET && authHeader === `Bearer ${process.env.CRON_SECRET}`);
   if (!ok) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  // Kill switch (2026-12-01): forum verification notes are off. The operator stopped
+  // reviewing, so nothing is broadcast to the forum unless VERIFICATION_NOTE_POSTING=on.
+  // Checked before any state is read or written, so re-enabling resumes cleanly.
+  if (process.env.VERIFICATION_NOTE_POSTING !== "on") {
+    return NextResponse.json({ status: "disabled" });
+  }
+
   let proposalId: string;
   let force = false;
   try {
